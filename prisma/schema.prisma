@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Language {
+  en
+  th
+}
+
+model User {
+  id        String           @id @default(uuid()) @db.Uuid
+  email     String           @unique @db.VarChar(320)
+  name      String?
+  language  Language         @default(en)
+  analyses  ResumeAnalysis[]
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+}
+
+model BrowserSession {
+  id        String                @id @default(uuid()) @db.Uuid
+  tokenHash String                @unique @db.Char(64)
+  expiresAt DateTime              @db.Timestamptz(3)
+  createdAt DateTime              @default(now()) @db.Timestamptz(3)
+  analyses  ResumeAnalysis[]
+  quota     BrowserAnalysisQuota?
+}
+
+model BrowserAnalysisQuota {
+  sessionId String         @id @db.Uuid
+  session   BrowserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  day       DateTime       @db.Date
+  count     Int            @default(0)
+}
+
+model ResumeAnalysis {
+  id               String             @id @default(uuid()) @db.Uuid
+  userId           String?            @db.Uuid
+  user             User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  browserSessionId String?            @db.Uuid
+  browserSession   BrowserSession?    @relation(fields: [browserSessionId], references: [id], onDelete: Cascade)
+  jobTitle         String?            @db.VarChar(160)
+  language         Language           @default(en)
+  fileName         String             @db.VarChar(255)
+  resumeText       String             @db.Text
+  jobDescription   String             @db.Text
+  /// Validated with resumeAnalysisSchema on write and read.
+  result           Json               @db.JsonB
+  messages         InterviewMessage[]
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt(sort: Desc), id])
+  @@index([browserSessionId, createdAt(sort: Desc), id])
+}
+
+enum InterviewRole {
+  user
+  assistant
+}
+
+model InterviewMessage {
+  id         Int            @id @default(autoincrement())
+  analysisId String         @db.Uuid
+  analysis   ResumeAnalysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  role       InterviewRole
+  content    String         @db.Text
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([analysisId, id])
+}
