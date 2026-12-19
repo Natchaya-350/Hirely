@@ -2,14 +2,13 @@
 
 import { useLanguage } from "@/components/language-provider";
 import { useEffect, useState } from "react";
-import { Clock, Bot, Mic, ArrowUp } from "lucide-react";
+import { Clock, Bot, ArrowUp } from "lucide-react";
 
 export default function InterviewRoom() {
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   const [draft, setDraft] = useState("");
   const [answers, setAnswers] = useState<string[]>([]);
   const [ended, setEnded] = useState(false);
-  const [notice, setNotice] = useState("");
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
@@ -18,22 +17,6 @@ export default function InterviewRoom() {
     return () => clearInterval(timer);
   }, [ended]);
 
-  function record() {
-    const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-    if (!Recognition) {
-      setNotice(t("Voice input is unavailable in this browser."));
-      return;
-    }
-    const speech = new Recognition();
-    speech.lang = language === "th" ? "th-TH" : "en-US";
-    speech.onresult = event => {
-      setDraft(value => (value + " " + event.results[0][0].transcript).trim());
-      setNotice("");
-    };
-    speech.onerror = () => setNotice(t("Voice input failed. Check microphone access."));
-    speech.start();
-    setNotice(t("Listening…"));
-  }
   return (
     <>
 
@@ -49,7 +32,7 @@ export default function InterviewRoom() {
           </div>
         </div>
         <button onClick={() => setEnded(true)} disabled={ended} type="button" className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[8px] bg-surface hover:bg-error-container text-on-error-container border border-error-outline text-label-md transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error-outline focus-visible:ring-offset-2">
-          <span>{t("End &amp; Grade Interview")}</span>
+          <span>{t("End interview")}</span>
         </button>
       </div>
       <main className="flex-1 flex flex-col justify-between max-w-4xl w-full mx-auto px-6 py-8 gap-8">
@@ -97,16 +80,12 @@ export default function InterviewRoom() {
           setAnswers(previous => [...previous, draft.trim()]);
           setDraft("");
         }} className="sticky bottom-6 bg-surface border border-outline rounded-[12px] p-2 shadow-md flex items-center gap-2">
-          <input value={draft} onChange={event => setDraft(event.target.value)} type="text" aria-label={t("Your interview response")} placeholder={t("Type your answer or tap the mic to speak...")} className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none" />
-          <button type="button" onClick={record} aria-label={t("Record voice response")} className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-ai-accent hover:opacity-95 text-on-ai-accent transition-opacity duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ai-accent focus-visible:ring-offset-2 shrink-0">
-            <Mic className="size-[1em] shrink-0 text-title-md" aria-hidden />
-          </button>
+          <input value={draft} onChange={event => setDraft(event.target.value)} type="text" aria-label={t("Your interview response")} placeholder={t("Type your answer...")} className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none" />
           <button type="submit" aria-label={t("Send response")} className="inline-flex items-center justify-center gap-1 h-10 px-4 rounded-[8px] bg-ink hover:bg-primary-hover text-on-primary text-label-lg transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 shrink-0">
             <span>{t("Send")}</span>
             <ArrowUp className="size-[1em] shrink-0 text-body-md" aria-hidden />
           </button>
         </form>}
-        {notice && <p role="status">{notice}</p>}
       </main>
     </>
   );

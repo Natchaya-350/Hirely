@@ -1,14 +1,25 @@
 import { z } from "zod";
 
 export const MAX_PDF_BYTES = 5 * 1024 * 1024;
+const hasNoNullByte = (value: string) => !value.includes("\0");
 
 export const languageSchema = z.enum(["en", "th"]);
 
-const hasNoNullByte = (value: string) => !value.includes("\0");
+export const signUpSchema = z.strictObject({
+  name: z.string().trim().min(1).max(100).refine(hasNoNullByte),
+  email: z.email().trim().toLowerCase().max(320),
+  password: z.string().min(8).max(128).regex(/[a-z]/).regex(/[A-Z]/).regex(/[0-9]/).refine(hasNoNullByte),
+});
+
+export const signInSchema = z.strictObject({
+  email: z.email().trim().toLowerCase().max(320),
+  password: z.string().min(1).max(128).refine(hasNoNullByte),
+});
 
 export const interviewInputSchema = z.strictObject({
   analysisId: z.uuid(),
   message: z.string().trim().min(1).max(5000).refine(hasNoNullByte),
+  language: languageSchema,
 });
 
 export const pdfFileSchema = z.file().min(1).max(MAX_PDF_BYTES)

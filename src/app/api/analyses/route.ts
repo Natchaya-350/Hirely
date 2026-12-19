@@ -1,12 +1,14 @@
 import { db } from "@/lib/db";
-import { getBrowserSession, isSameOriginRequest, jsonResponse } from "@/lib/browser-session";
+import { getAuthUser } from "@/lib/auth";
+import { isSameOriginRequest, jsonResponse } from "@/lib/browser-session";
 import { resumeAnalysisSchema } from "@/lib/schemas";
 
 export async function GET(request: Request) {
   try {
-    const session = await getBrowserSession(request);
+    const user = await getAuthUser(request);
+    if (!user) return jsonResponse({ error: "Sign in to view your analysis history." }, 401);
     const rows = await db.resumeAnalysis.findMany({
-      where: { browserSessionId: session.id },
+      where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       take: 50,
       select: { id: true, jobTitle: true, fileName: true, result: true, createdAt: true },
@@ -24,7 +26,7 @@ export async function GET(request: Request) {
         createdAt: row.createdAt,
       };
     });
-    return jsonResponse({ analyses }, 200, session.cookie);
+    return jsonResponse({ analyses });
   } catch {
     return jsonResponse({ error: "Database is unavailable. Start PostgreSQL and apply migrations." }, 503);
   }
@@ -36,10 +38,11 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    const session = await getBrowserSession(request);
-    await db.resumeAnalysis.deleteMany({ where: { browserSessionId: session.id } });
-    return jsonResponse({ deleted: true }, 200, session.cookie);
+    const user = await getAuthUser(request);
+    if (!user) return jsonResponse({ error: "Sign in to manage your analysis history." }, 401);
+    await db.resumeAnalysis.deleteMany({ where: { userId: user.id } });
+    return jsonResponse({ deleted: true });
   } catch {
-    return jsonResponse({ error: "Could not delete this browser's analysis history." }, 503);
+    return jsonResponse({ error: "Could not delete your analysis history." }, 503);
   }
 }

@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Copy, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 import type { ResumeAnalysisResult } from "@/lib/schemas";
+import { InterviewChat } from "@/components/interview-chat";
 
 type SavedAnalysis = {
   id: string;
@@ -22,7 +23,6 @@ export default function AnalysisDetail({ id }: { id: string }) {
   const [analysis, setAnalysis] = useState<SavedAnalysis>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState<number>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,15 +49,6 @@ export default function AnalysisDetail({ id }: { id: string }) {
     } catch {
       setError(t("Could not delete this analysis."));
       setBusy(false);
-    }
-  }
-
-  async function copy(text: string, index: number) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(index);
-    } catch {
-      setError(t("Copy failed"));
     }
   }
 
@@ -94,6 +85,7 @@ export default function AnalysisDetail({ id }: { id: string }) {
         </button>
       </header>
 
+      <a href="#interview-chat" className="self-start rounded-lg bg-ai-accent px-4 py-2 text-label-lg text-on-ai-accent hover:opacity-90">{t("Start interview chat")}</a>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className="lg:col-span-5 bg-surface border border-outline rounded-xl p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
@@ -122,32 +114,8 @@ export default function AnalysisDetail({ id }: { id: string }) {
         </section>
       </div>
 
-      <section className="bg-surface border border-outline rounded-xl p-6 flex flex-col gap-5">
-        <header>
-          <h2 className="text-title-md text-on-surface">{t("Rewritten bullet points")}</h2>
-          <p className="mt-1 text-body-sm text-on-surface-variant">{t("This browser can only access analyses created here.")}</p>
-        </header>
-        {result.rewrites.length === 0
-          ? <p className="text-body-sm text-on-surface-muted">—</p>
-          : result.rewrites.map((rewrite, index) => (
-            <div key={index} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <article className="rounded-lg border border-outline bg-surface-subtle p-4">
-                <h3 className="mb-2 text-label-sm text-on-surface-variant">{t("Before")}</h3>
-                <p className="text-body-sm text-on-surface">{rewrite.before}</p>
-              </article>
-              <article className="rounded-lg border border-primary-border p-4">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <h3 className="text-label-sm text-on-primary-container">{t("After")}</h3>
-                  <button type="button" onClick={() => copy(rewrite.after, index)} className="inline-flex items-center gap-1 rounded-md bg-surface-subtle px-2 py-1 text-label-sm hover:bg-outline">
-                    <Copy className="size-3.5" aria-hidden />{copied === index ? t("Copied!") : t("Copy")}
-                  </button>
-                </div>
-                <p className="text-body-sm text-on-surface">{rewrite.after}</p>
-              </article>
-            </div>
-          ))}
-        {error && <p role="alert" className="text-body-sm text-error-outline">{t(error)}</p>}
-      </section>
+      {error && <p role="alert" className="text-body-sm text-error-outline">{t(error)}</p>}
+      <div id="interview-chat" className="scroll-mt-6"><InterviewChat analysisId={id} /></div>
     </main>
   );
 }

@@ -12,14 +12,72 @@ enum Language {
   th
 }
 
+enum OAuthProvider {
+  google
+  github
+}
+
 model User {
-  id        String           @id @default(uuid()) @db.Uuid
-  email     String           @unique @db.VarChar(320)
-  name      String?
-  language  Language         @default(en)
-  analyses  ResumeAnalysis[]
-  createdAt DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+  id                String               @id @default(uuid()) @db.Uuid
+  email             String               @unique @db.VarChar(320)
+  emailVerified     Boolean              @default(false)
+  name              String?
+  passwordHash      String?              @db.VarChar(200)
+  language          Language             @default(en)
+  analyses          ResumeAnalysis[]
+  oauthAccounts     OAuthAccount[]
+  authSessions      AuthSession[]
+  analysisQuota     UserAnalysisQuota?
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(3)
+}
+
+model OAuthAccount {
+  id                String        @id @default(uuid()) @db.Uuid
+  provider          OAuthProvider
+  providerAccountId String        @db.VarChar(255)
+  userId            String        @db.Uuid
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @db.Char(64)
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, expiresAt])
+}
+
+model OAuthAttempt {
+  stateHash   String        @id @db.Char(64)
+  provider    OAuthProvider
+  codeVerifier String       @db.VarChar(128)
+  expiresAt   DateTime      @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+model AuthThrottle {
+  key             String   @id @db.Char(64)
+  windowStartedAt DateTime @db.Timestamptz(3)
+  attempts        Int      @default(0)
+
+  @@index([windowStartedAt])
+}
+
+model UserAnalysisQuota {
+  userId String   @id @db.Uuid
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day    DateTime @db.Date
+  count  Int      @default(0)
 }
 
 model BrowserSession {

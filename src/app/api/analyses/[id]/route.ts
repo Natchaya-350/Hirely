@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getBrowserSession, isSameOriginRequest, jsonResponse } from "@/lib/browser-session";
+import { getAuthUser } from "@/lib/auth";
+import { isSameOriginRequest, jsonResponse } from "@/lib/browser-session";
 import { resumeAnalysisSchema } from "@/lib/schemas";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -12,9 +13,10 @@ export async function GET(request: Request, { params }: RouteContext) {
   }
 
   try {
-    const session = await getBrowserSession(request);
+    const user = await getAuthUser(request);
+    if (!user) return jsonResponse({ error: "Sign in to view this analysis." }, 401);
     const analysis = await db.resumeAnalysis.findFirst({
-      where: { id, browserSessionId: session.id },
+      where: { id, userId: user.id },
       select: {
         id: true,
         jobTitle: true,
@@ -24,10 +26,10 @@ export async function GET(request: Request, { params }: RouteContext) {
         createdAt: true,
       },
     });
-    if (!analysis) return jsonResponse({ error: "Analysis not found." }, 404, session.cookie);
+    if (!analysis) return jsonResponse({ error: "Analysis not found." }, 404);
     const result = resumeAnalysisSchema.safeParse(analysis.result);
-    if (!result.success) return jsonResponse({ error: "Saved analysis has invalid data." }, 500, session.cookie);
-    return jsonResponse({ analysis: { ...analysis, result: result.data } }, 200, session.cookie);
+    if (!result.success) return jsonResponse({ error: "Saved analysis has invalid data." }, 500);
+    return jsonResponse({ analysis: { ...analysis, result: result.data } });
   } catch {
     return jsonResponse({ error: "Database is unavailable. Start PostgreSQL and apply migrations." }, 503);
   }
@@ -44,12 +46,13 @@ export async function DELETE(request: Request, { params }: RouteContext) {
   }
 
   try {
-    const session = await getBrowserSession(request);
+    const user = await getAuthUser(request);
+    if (!user) return jsonResponse({ error: "Sign in to delete this analysis." }, 401);
     const deleted = await db.resumeAnalysis.deleteMany({
-      where: { id, browserSessionId: session.id },
+      where: { id, userId: user.id },
     });
-    if (deleted.count === 0) return jsonResponse({ error: "Analysis not found." }, 404, session.cookie);
-    return jsonResponse({ deleted: true }, 200, session.cookie);
+    if (deleted.count === 0) return jsonResponse({ error: "Analysis not found." }, 404);
+    return jsonResponse({ deleted: true });
   } catch {
     return jsonResponse({ error: "Could not delete this analysis." }, 503);
   }

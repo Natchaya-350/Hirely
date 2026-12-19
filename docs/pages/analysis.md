@@ -2,7 +2,7 @@
 
 `/dashboard/[id]` · แท็บผลวิเคราะห์
 
-**สถานะปัจจุบัน** กำหนดรูปแบบผลลัพธ์แล้ว ยังไม่ได้เชื่อม Gemini หรือสร้างแท็บ
+**สถานะปัจจุบัน** วิเคราะห์เรซูเม่ด้วย Ollama และบันทึกผลใน PostgreSQL โดยผู้ใช้ที่เข้าสู่ระบบจะเห็นเฉพาะผลของบัญชีตัวเอง
 
 ## วิธีใช้งานตามแผน
 
@@ -10,7 +10,7 @@
 
 ## เทคโนโลยีที่เกี่ยวข้อง
 
-แผนคือใช้ `generateObject()` เรียก Gemini แล้วตรวจผลด้วย [resumeAnalysisSchema](../../src/lib/schemas.ts) ก่อนบันทึกลง `ResumeAnalysis.result` ผ่าน Prisma โดย `score` ใช้วาดกราฟ 0–100 ส่วน `matchedKeywords`, `missingKeywords` และ `rewrites` ใช้แสดงรายการแต่ละกลุ่ม
+ระบบเรียก Ollama เพื่อขอ JSON แล้วตรวจผลด้วย [resumeAnalysisSchema](../../src/lib/schemas.ts) ก่อนบันทึกลง `ResumeAnalysis.result` ผ่าน Prisma โดยกรองข้อความต้นฉบับที่ไม่พบในเรซูเม่ออก
 
 ## ตัวอย่างสำหรับทดสอบเมื่อพัฒนาเสร็จ
 
